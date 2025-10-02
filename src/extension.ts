@@ -128,7 +128,7 @@ export function activate(context: vscode.ExtensionContext) {
         let killedForLimit = false;
         rgProc.stdout.on('data', (data: string) => {
           buffer += data;
-          let lines = buffer.split('\n');
+          let lines = buffer.split(/\r\n|\n|\r|\u2028|\u2029/); // CRLF, LF, CR, Unicode改行(U+2028, U+2029)で分割
           buffer = lines.pop() ?? '';
           for (const line of lines) {
             if (!line.trim()) continue;
