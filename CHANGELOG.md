@@ -4,6 +4,10 @@ All notable changes to the "vscode-ag" extension will be documented in this file
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [Unreleased]
+- Fix: Support all line ending types (CRLF, LF, CR, Unicode separators) in rg result parsing.
+- Fix: Prevent navigation above first result and below last result in paged search buffer.
+
 ## [0.0.4]
 - Add rg options: --trim, --max-column, --max-filesize.
 - Terminate rg process when search results exceed limit.
