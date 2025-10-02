@@ -116,12 +116,16 @@ window.addEventListener('DOMContentLoaded', () => {
       }
     } else if (msg.type === 'selectUp') {
       if (flatHits.length > 0) {
+        if (selectedIdx === 0 && currentPage === 0) {
+          // 1ページ目の一番上なら何もしない
+          return;
+        }
         if (selectedIdx === 0 && currentPage > 0) {
           currentPage--;
           selectedIdx = PAGE_SIZE - 1;
           renderResults();
-        } else {
-          selectedIdx = (selectedIdx - 1 + PAGE_SIZE) % PAGE_SIZE;
+        } else if (selectedIdx > 0) {
+          selectedIdx = selectedIdx - 1;
           renderResults();
         }
       }
@@ -131,12 +135,16 @@ window.addEventListener('DOMContentLoaded', () => {
         const startIdx = currentPage * PAGE_SIZE;
         const endIdx = Math.min(startIdx + PAGE_SIZE, flatHits.length);
         const pageHits = flatHits.slice(startIdx, endIdx);
+        if (selectedIdx === pageHits.length - 1 && currentPage === totalPages - 1) {
+          // 最終ページの最後の結果なら何もしない
+          return;
+        }
         if (selectedIdx === pageHits.length - 1 && currentPage < totalPages - 1) {
           currentPage++;
           selectedIdx = 0;
           renderResults();
-        } else {
-          selectedIdx = (selectedIdx + 1) % pageHits.length;
+        } else if (selectedIdx < pageHits.length - 1) {
+          selectedIdx = selectedIdx + 1;
           renderResults();
         }
       }
