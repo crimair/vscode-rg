@@ -1,3 +1,4 @@
+import { patternArgs } from './searchQuery';
     // jump後の再フォーカス用
     let lastJumpedFile: string | undefined = undefined;
     let lastJumpedLine: number | undefined = undefined;
@@ -75,6 +76,47 @@ export function activate(context: vscode.ExtensionContext) {
   // vscodeRg.findgrep.activeをtrueに
   vscode.commands.executeCommand('setContext', 'vscodeRg.findgrep.active', true);
 
+  panel.onDidChangeViewState(() => {
+    if (panel.active) { lastWebviewPanel = panel; }
+    if (lastWebviewPanel === panel) {
+      vscode.commands.executeCommand('setContext', 'vscodeRg.findgrep.active', panel.active);
+    }
+  });
+
+  const ownedPreviews = new Set<vscode.Tab>();
+  let pendingPreview = Promise.resolve();
+  let finished = false;
+  const allTabs = () => vscode.window.tabGroups.all.flatMap(group => group.tabs);
+
+  async function showPreview(file: string, line: number) {
+    if (finished || !panel.active) { return; }
+    const doc = await vscode.workspace.openTextDocument(file);
+    if (finished || !panel.active) { return; }
+    const before = new Set(allTabs());
+    const pos = new vscode.Position(Math.max(0, line - 1), 0);
+    const range = new vscode.Range(pos, pos);
+    const editor = await vscode.window.showTextDocument(doc, {
+      viewColumn: vscode.ViewColumn.Beside,
+      preserveFocus: true,
+      preview: true,
+      selection: range
+    });
+    const tab = vscode.window.tabGroups.all.find(group => group.viewColumn === editor.viewColumn)?.activeTab;
+    if (tab && !before.has(tab) && tab.isPreview && tab.input instanceof vscode.TabInputText
+        && tab.input.uri.toString() === doc.uri.toString()) {
+      ownedPreviews.add(tab);
+    }
+    editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
+  }
+
+  async function closePreviews() {
+    finished = true;
+    await pendingPreview;
+    const tabs = allTabs().filter(tab => ownedPreviews.has(tab) && tab.isPreview && !tab.isDirty && !tab.isPinned);
+    ownedPreviews.clear();
+    if (tabs.length) { await vscode.window.tabGroups.close(tabs, true); }
+  }
+
   // HTML生成（SearchEditorProviderのgetHtmlForWebviewを流用）
   panel.webview.html = getBufferSearchHtml(dir, initialQuery);
 
@@ -107,8 +149,8 @@ export function activate(context: vscode.ExtensionContext) {
         }
 
         const { spawn } = require('child_process');
-        let rgFlags = ['--vimgrep', '--color', 'never', '-S', '--trim', '-M', '100', '--max-filesize', '1M', '--regexp'];
-        const rgCmdArgs = [...rgFlags, query, dir];
+        let rgFlags = ['--vimgrep', '--color', 'never', '-S', '--trim', '-M', '1000', '--max-filesize', '1M'];
+        const rgCmdArgs = [...rgFlags, ...patternArgs(query), dir];
         const rgProc = spawn('rg', rgCmdArgs);
 
         anyPanel._searchProcs.current = rgProc;
@@ -169,6 +211,13 @@ export function activate(context: vscode.ExtensionContext) {
             const root = dir;
             file = require('path').join(root, file);
           }
+          if (message.openSide) {
+            pendingPreview = pendingPreview.then(() => showPreview(file, line)).catch(error => {
+              void vscode.window.showErrorMessage(String(error));
+            });
+            return;
+          }
+          await closePreviews();
           lastJumpedFile = file;
           lastJumpedLine = line;
           vscode.workspace.openTextDocument(file).then(doc => {
@@ -204,6 +253,7 @@ export function activate(context: vscode.ExtensionContext) {
     });
 
     panel.onDidDispose(() => {
+      void closePreviews();
       if (lastWebviewPanel === panel) {
         lastWebviewPanel = undefined;
       }
@@ -275,6 +325,11 @@ export function activate(context: vscode.ExtensionContext) {
           lastWebviewPanel.webview.postMessage({ type: 'jumpToSelected' });
       }
   });
+  context.subscriptions.push(vscode.commands.registerCommand('vscode-rg.findgrep.openSide', () => {
+    if (lastWebviewPanel?.active) {
+      lastWebviewPanel.webview.postMessage({ type: 'jumpToSelected', openSide: true });
+    }
+  }));
   const leftDisposable = vscode.commands.registerCommand('vscode-rg.findgrep.left', () => {
       if (lastWebviewPanel) {
           lastWebviewPanel.webview.postMessage({ type: 'left' });

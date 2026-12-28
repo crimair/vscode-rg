@@ -200,7 +200,7 @@ window.addEventListener('DOMContentLoaded', () => {
         renderResults();
       }
     } else if (msg.type === 'jumpToSelected') {
-      jumpToSelected();
+      jumpToSelected(msg.openSide === true);
     } else if (msg.type === 'close') {
       // ここでWebView自身を閉じる処理は不要（VSCode拡張がdisposeする）
       // 無限ループ防止のため何もしない
@@ -297,12 +297,13 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
 
-  function jumpToSelected() {
+  function jumpToSelected(openSide = false) {
     const startIdx = currentPage * PAGE_SIZE;
     const pageHits = flatHits.slice(startIdx, Math.min(startIdx + PAGE_SIZE, flatHits.length));
     if (pageHits[selectedIdx]) {
       vscode.postMessage({
         type: 'jump',
+        openSide,
         file: pageHits[selectedIdx].file,
         line: pageHits[selectedIdx].line
       });

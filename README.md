@@ -16,6 +16,7 @@ A VSCode extension providing a powerful buffer search interface with keyboard-ce
 | Move selection down in search list       | Down / Ctrl+j | Move selection down                  |
 | Page down in search list                 | Ctrl+f      | Page down                            |
 | Page up in search list                   | Ctrl+b      | Page up                              |
+| Preview selected result to the side        | Ctrl+Enter  | Keep focus on the search results     |
 | Jump to selected item in search list     | Enter       | Jump to selected item                |
 | Page left in search list                 | Left        | Page left                            |
 | Page right in search list                | Right       | Page right                           |
@@ -59,3 +60,11 @@ apt install ripgrep
 ```
 brew install ripgrep
 ```
+
+## Search syntax
+
+- `foo bar` matches both terms on the same line in either order. Repeated and surrounding ASCII spaces are ignored. Multi-term searches require ripgrep with PCRE2.
+- `foo|bar baz` matches either foo or bar and also requires baz. Each term is a regular expression.
+- Use `foo[ ]bar` for one literal space. Spaces inside parentheses or character classes stay in the expression.
+
+Ctrl+Enter previews the selected match beside the search results. Enter or a click opens the match normally. Ending the search (including Esc) closes temporary previews created by this search. Edited or pinned tabs stay open.

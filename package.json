@@ -2,7 +2,7 @@
   "name": "vscode-rg",
   "displayName": "vscode-rg",
   "description": "vscode-rg is a VSCode extension for fast, keyboard-centric recursive content search (find+grep). Specify a directory and search file contents efficiently with a powerful UI and shortcuts.",
-  "version": "0.0.4",
+  "version": "0.0.6",
   "publisher": "crimair",
   "license": "MIT",
   "repository": {
@@ -52,6 +52,10 @@
       {
         "command": "vscode-rg.findgrep.jump",
         "title": "vscode-rg: Jump to selected item in search list"
+      },
+      {
+        "command": "vscode-rg.findgrep.openSide",
+        "title": "vscode-rg: Open selected result to the side"
       },
       {
         "command": "vscode-rg.findgrep.left",
@@ -110,6 +114,11 @@
       {
         "command": "vscode-rg.findgrep.jump",
         "key": "enter",
+        "when": "vscodeRg.findgrep.active"
+      },
+      {
+        "command": "vscode-rg.findgrep.openSide",
+        "key": "ctrl+enter",
         "when": "vscodeRg.findgrep.active"
       },
       {
